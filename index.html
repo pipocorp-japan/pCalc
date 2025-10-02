@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多機能計算ツール</title>
+    <style>
+        /* 基本スタイル */
+        :root {
+            --primary-color: #007bff;
+            --background-color: #f0f2f5;
+            --card-background: #ffffff;
+            --text-color: #333;
+            --nav-height: 60px;
+            --today-highlight-color: #ffc107;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            padding-bottom: var(--nav-height);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
+
+        /* アプリコンテナ */
+        .app-container {
+            padding: 20px;
+        }
+
+        /* ページ共通スタイル */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        
+        h1, h2 {
+            text-align: center;
+            color: #333;
+        }
+        h2 {
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* カードスタイル */
+        .card {
+            background-color: var(--card-background);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        /* 入力フォーム */
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        #price-comparison-items .item-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        #price-comparison-items .item-row .name-input { grid-column: 1 / 3; }
+
+        /* ボタン */
+        button {
+            width: 100%;
+            padding: 12px 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        .add-button { background-color: #6c757d; margin-bottom: 10px; }
+
+
+        /* 結果表示エリア */
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e9f5ff;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: 1px solid #bce8f1;
+        }
+        
+        /* --- カレンダー専用スタイル --- */
+        #calendar-container {
+            margin-top: 20px;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            text-align: center;
+        }
+        .calendar-grid .day-header {
+            font-weight: bold;
+            color: #666;
+            padding-bottom: 10px;
+        }
+        .calendar-grid .day-cell {
+            padding: 10px 5px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .calendar-grid .day-cell.is-today {
+            background-color: var(--today-highlight-color);
+            color: #fff;
+            font-weight: bold;
+        }
+        .reality-check {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .reality-check input {
+            width: auto;
+            margin-right: 8px;
+        }
+
+        /* 下部ナビゲーション */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-height);
+            background-color: var(--card-background); display: flex; justify-content: space-around;
+            align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); z-index: 1000;
+        }
+        .nav-button {
+            background: none; border: none; color: #888; cursor: pointer; font-size: 12px;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            padding: 5px; width: 100%;
+        }
+        .nav-button .icon { font-size: 24px; }
+        .nav-button.active { color: var(--primary-color); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- ホーム画面 -->
+        <div id="page-home" class="page active">
+            <h1>多機能計算ツール</h1>
+            <div class="card">
+                <h2>ようこそ！</h2>
+                <p>下のメニューから使いたい機能を選んでください。</p>
+            </div>
+        </div>
+
+        <!-- お得度計算ページ -->
+        <div id="page-compare" class="page">
+            <div class="card">
+                <h2>① お得なのはどれ？</h2>
+                <div id="price-comparison-items">
+                    <div class="item-row">
+                        <input type="text" placeholder="商品名 (例: 牛乳A)" value="商品A" class="name-input">
+                        <input type="number" placeholder="内容量">
+                        <input type="number" placeholder="値段 (円)">
+                    </div>
+                    <div class="item-row">
+                        <input type="text" placeholder="商品名 (例: 牛乳B)" value="商品B" class="name-input">
+                        <input type="number" placeholder="内容量">
+                        <input type="number" placeholder="値段 (円)">
+                    </div>
+                </div>
+                <button type="button" class="add-button" onclick="addPriceComparisonItem()">商品を追加</button>
+                <button type="button" onclick="calculatePriceComparison()">計算する</button>
+                <div id="price-comparison-result" class="result" style="display:none;"></div>
+            </div>
+        </div>
+        
+        <!-- 年号変換ページ -->
+        <div id="page-era" class="page">
+            <div class="card">
+                <h2>② 和暦・西暦 相互変換</h2>
+                <div class="input-group">
+                    <label>和暦</label>
+                    <div style="display:flex;gap:5px;">
+                        <select id="era-select" oninput="convertEraToWestern()"><option>令和</option><option>平成</option><option>昭和</option><option>大正</option><option>明治</option></select>
+                        <input type="number" id="era-year" placeholder="年" oninput="convertEraToWestern()">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>西暦</label>
+                    <input type="number" id="western-year" placeholder="年" oninput="convertWesternToEra()">
+                </div>
+                <div class="result">変換結果: <span id="era-conversion-result"></span></div>
+            </div>
+        </div>
+        
+        <!-- 「何月何日？」ページ -->
+        <div id="page-calendar" class="page">
+            <div class="card">
+                <h2>③ 何月何日？</h2>
+                <p>「8月気分を味わいたい！」<br>そんな時は「8」と入力してボタンを押してください。</p>
+                <div class="input-group" style="display: flex; gap: 10px; align-items: center;">
+                    <input type="number" id="joke-month-input" placeholder="月を入力 (1-12)">
+                    <button id="generate-calendar-btn" style="width: 120px; flex-shrink: 0;">表示する</button>
+                </div>
+                
+                <div id="calendar-container" style="display:none;">
+                    <h3 id="calendar-month-year" style="text-align: center;"></h3>
+                    <div class="calendar-grid">
+                        <div class="day-header">日</div><div class="day-header">月</div><div class="day-header">火</div>
+                        <div class="day-header">水</div><div class="day-header">木</div><div class="day-header">金</div>
+                        <div class="day-header">土</div>
+                    </div>
+                    <div class="calendar-grid" id="calendar-body"></div>
+                    <div class="reality-check">
+                        <input type="checkbox" id="reality-checkbox">
+                        <label for="reality-checkbox">現実と向き合う</label>
+                    </div>
+                    <div class="result" id="today-display"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- その他の計算ページ -->
+        <div id="page-other" class="page">
+            <div class="card">
+                <h2>④ 割引計算</h2>
+                <div class="input-group"><label>元の価格 (円)</label><input type="number" id="original-price" oninput="calculateDiscount()"></div>
+                <div class="input-group"><label>割引</label><div style="display:flex;gap:5px;"><input type="number" id="discount-value" oninput="calculateDiscount()"><select id="discount-type" onchange="calculateDiscount()"><option value="percent">%引き</option><option value="yen">円引き</option></select></div></div>
+                <div class="result">割引後: <span id="discounted-price">0</span> 円</div>
+            </div>
+            <div class="card">
+                <h2>⑤ 消費税計算</h2>
+                <div class="input-group"><label>税抜き価格 (円)</label><input type="number" id="price-excluding-tax" oninput="calculateTax('excluding')"></div>
+                <div class="input-group"><label>税込み価格 (円)</label><input type="number" id="price-including-tax" oninput="calculateTax('including')"></div>
+                <div class="result" id="tax-result"><p>10%: 税込み 0 円 (税額 0 円)</p><p>8%: 税込み 0 円 (税額 0 円)</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ナビゲーションバー -->
+    <nav class="bottom-nav">
+        <button class="nav-button active" onclick="showPage('page-home')"><span class="icon">🏠</span><span>ホーム</span></button>
+        <button class="nav-button" onclick="showPage('page-compare')"><span class="icon">⚖️</span><span>お得度</span></button>
+        <button class="nav-button" onclick="showPage('page-era')"><span class="icon">🪶</span><span>年号変換</span></button>
+        <button class="nav-button" onclick="showPage('page-calendar')"><span class="icon">🗓️</span><span>何月何日?</span></button>
+        <button class="nav-button" onclick="showPage('page-other')"><span class="icon">🧮</span><span>その他</span></button>
+    </nav>
+    
+    <script>
+        // --- ページ切り替え ---
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-button').forEach(b => b.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            const targetButton = Array.from(document.querySelectorAll('.nav-button')).find(btn => btn.getAttribute('onclick') === `showPage('${pageId}')`);
+            if (targetButton) targetButton.classList.add('active');
+        }
+
+        // --- カレンダー機能 ---
+        let calendarInfo = { year: null, month: null };
+
+        function setupCalendar() {
+            document.getElementById('generate-calendar-btn').onclick = generateJokeCalendar;
+            document.getElementById('reality-checkbox').onchange = updateCalendarHighlight;
+        }
+        setupCalendar(); // 実行
+
+        function generateJokeCalendar() {
+            const monthInput = document.getElementById('joke-month-input');
+            const month = parseInt(monthInput.value);
+
+            if (!month || month < 1 || month > 12) {
+                alert('1から12の間の月を入力してください。');
+                return;
+            }
+            
+            const today = new Date();
+            calendarInfo.year = today.getFullYear();
+            calendarInfo.month = month - 1; // 0-indexed
+
+            document.getElementById('reality-checkbox').checked = false;
+            document.getElementById('calendar-container').style.display = 'block';
+
+            renderCalendarBase(calendarInfo.year, calendarInfo.month);
+            updateCalendarHighlight();
+        }
+
+        function renderCalendarBase(year, month) {
+            const calendarBody = document.getElementById('calendar-body');
+            const monthYearDisplay = document.getElementById('calendar-month-year');
+            calendarBody.innerHTML = '';
+            monthYearDisplay.textContent = `${year}年 ${month + 1}月`;
+            
+            const firstDayOfMonth = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                calendarBody.insertAdjacentHTML('beforeend', '<div class="day-cell"></div>');
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                cell.textContent = day;
+                cell.dataset.day = day;
+                calendarBody.appendChild(cell);
+            }
+        }
+        
+        function updateCalendarHighlight() {
+            document.querySelectorAll('.day-cell.is-today').forEach(cell => cell.classList.remove('is-today'));
+
+            const today = new Date();
+            const todayDisplay = document.getElementById('today-display');
+            const isReality = document.getElementById('reality-checkbox').checked;
+
+            if (isReality) {
+                todayDisplay.textContent = `今日は ${today.getFullYear()}年 ${today.getMonth() + 1}月 ${today.getDate()}日 です。`;
+                if (calendarInfo.year === today.getFullYear() && calendarInfo.month === today.getMonth()) {
+                    const todayCell = document.querySelector(`.day-cell[data-day='${today.getDate()}']`);
+                    if (todayCell) todayCell.classList.add('is-today');
+                }
+            } else {
+                const startOfYear = new Date(today.getFullYear(), 0, 1);
+                const dayOfYear = Math.floor((today - startOfYear) / (1000 * 60 * 60 * 24)) + 1;
+
+                let daysInPrevMonths = 0;
+                for (let m = 0; m < calendarInfo.month; m++) {
+                    daysInPrevMonths += new Date(calendarInfo.year, m + 1, 0).getDate();
+                }
+                const displayJokeDate = dayOfYear - daysInPrevMonths;
+                
+                todayDisplay.textContent = `今日は ${calendarInfo.year}年 ${calendarInfo.month + 1}月 ${displayJokeDate}日 です。`;
+                const jokeCell = document.querySelector(`.day-cell[data-day='${displayJokeDate}']`);
+                if (jokeCell) jokeCell.classList.add('is-today');
+            }
+        }
+
+        // --- お得度計算スクリプト ---
+        function addPriceComparisonItem(){const container=document.getElementById('price-comparison-items'),newItemRow=document.createElement('div');newItemRow.className='item-row';const itemCount=container.children.length;newItemRow.innerHTML=`<input type="text" placeholder="商品名" value="商品${String.fromCharCode(65+itemCount)}" class="name-input"><input type="number" placeholder="内容量"><input type="number" placeholder="値段 (円)">`;container.appendChild(newItemRow)}function calculatePriceComparison(){const items=[],itemRows=document.querySelectorAll('#price-comparison-items .item-row');itemRows.forEach((row,index)=>{const name=row.querySelector('input[type="text"]').value||`商品${index+1}`,volume=parseFloat(row.querySelector('input[placeholder="内容量"]').value),price=parseFloat(row.querySelector('input[placeholder="値段 (円)"]').value);if(volume>0&&price>=0){const unitPrice=price/volume;items.push({name,volume,price,unitPrice})}});if(items.length===0)return;items.sort((a,b)=>a.unitPrice-b.unitPrice);const resultContainer=document.getElementById('price-comparison-result');let html='<ol>';items.forEach((item,index)=>{html+=`<li><strong>${index+1}位: ${item.name}</strong><br>単価: ${item.unitPrice.toFixed(2)} 円/単位</li>`});html+='</ol>';resultContainer.innerHTML=html;resultContainer.style.display='block'}
+        // --- 和暦・西暦変換スクリプト ---
+        const eraData={'令和':{start:2019,year_offset:2018},'平成':{start:1989,year_offset:1988},'昭和':{start:1926,year_offset:1925},'大正':{start:1912,year_offset:1911},'明治':{start:1868,year_offset:1867}};function convertEraToWestern(){const era=document.getElementById('era-select').value,year=parseInt(document.getElementById('era-year').value),westernYearInput=document.getElementById('western-year'),resultSpan=document.getElementById('era-conversion-result');if(!isNaN(year)&&eraData[era]){const westernYear=eraData[era].year_offset+year;if(westernYear>=eraData[era].start){westernYearInput.value=westernYear;resultSpan.textContent=`${era}${year}年は西暦${westernYear}年です。`}else{westernYearInput.value='';resultSpan.textContent='有効な年を入力してください。'}}else{westernYearInput.value='';resultSpan.textContent=''}}function convertWesternToEra(){const westernYear=parseInt(document.getElementById('western-year').value),eraSelect=document.getElementById('era-select'),eraYearInput=document.getElementById('era-year'),resultSpan=document.getElementById('era-conversion-result');if(!isNaN(westernYear)){for(const era in eraData){if(westernYear>=eraData[era].start){const eraYear=westernYear-eraData[era].year_offset;eraSelect.value=era;eraYearInput.value=eraYear;resultSpan.textContent=`西暦${westernYear}年は${era}${eraYear}年です。`;return}}eraYearInput.value='';resultSpan.textContent='明治以前です。'}else{eraYearInput.value='';resultSpan.textContent=''}}
+        // --- 割引計算スクリプト ---
+        function calculateDiscount(){const originalPrice=parseFloat(document.getElementById('original-price').value)||0,discountValue=parseFloat(document.getElementById('discount-value').value)||0,discountType=document.getElementById('discount-type').value;let discountedPrice=0;if(discountType==='percent'){discountedPrice=originalPrice*(1-discountValue/100)}else{discountedPrice=originalPrice-discountValue}document.getElementById('discounted-price').textContent=Math.round(Math.max(0,discountedPrice)).toLocaleString()}
+        // --- 消費税計算スクリプト ---
+        function calculateTax(inputType){const priceExcludingTaxInput=document.getElementById('price-excluding-tax'),priceIncludingTaxInput=document.getElementById('price-including-tax'),resultDiv=document.getElementById('tax-result');let basePrice=0;if(inputType==='excluding'){basePrice=parseFloat(priceExcludingTaxInput.value)||0;priceIncludingTaxInput.value=''}else{const includedPrice=parseFloat(priceIncludingTaxInput.value)||0;basePrice=includedPrice>0?Math.ceil(includedPrice/1.1):0;priceExcludingTaxInput.value=basePrice||''}if(basePrice<=0){resultDiv.innerHTML=`<p>10%: 税込み 0 円 (税額 0 円)</p><p>8%: 税込み 0 円 (税額 0 円)</p>`;return}const tax10=Math.floor(basePrice*0.1),included10=basePrice+tax10,tax8=Math.floor(basePrice*0.08),included8=basePrice+tax8;resultDiv.innerHTML=`<p><strong>10%:</strong> 税込み ${included10.toLocaleString()} 円 (税額 ${tax10.toLocaleString()} 円)</p><p><strong>8%:</strong> 税込み ${included8.toLocaleString()} 円 (税額 ${tax8.toLocaleString()} 円)</p>`}
+    </script>
+</body>
+</html>
